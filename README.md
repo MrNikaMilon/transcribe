@@ -95,17 +95,6 @@ gpu = true
 no_context = true
 ```
 
-## roadmap
-
-- [ ] automatic model discovery and downloading
-- [ ] native ffmpeg integration
-- [ ] streaming audio processing
-- [ ] background transcription
-- [ ] checkpoint recovery
-- [ ] job management
-- [ ] automated releases
-- [ ] linux support
-
 automatic model discovery will recommend whisper large v3
 when a lower-priority model is detected, allowing the user
 to download the recommended model or continue with existing weights.
