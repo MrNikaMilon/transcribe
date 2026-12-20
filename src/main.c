@@ -1,7 +1,7 @@
 #include "config.h"
 #include "audio.h"
 #include "inference.h"
-
+#include "output.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +21,7 @@ static void print_help(const char *program) {
     puts("  --version           Show version");
     puts("  --show-config       Show current configuration");
     puts("  --probe-audio FILE  Inspect audio");
+    puts("  -o, --output FILE   Save transcription");
     puts("  FILE                Transcribe audio or video");
 }
 
@@ -74,12 +75,19 @@ static int probe_audio(const char *input) {
     return EXIT_SUCCESS;
 }
 
-static int transcribe(const char *input) {
+static int transcribe(
+        const char *input,
+        const char *output
+) {
     struct settings settings = {0};
     struct audio_samples audio = {0};
     struct transcript transcript = {0};
 
     int status = EXIT_FAILURE;
+
+    if (output_validate(output)) {
+        goto cleanup;
+    }
 
     if (settings_load(&settings, config_path())) {
         goto cleanup;
@@ -101,15 +109,12 @@ static int transcribe(const char *input) {
         goto cleanup;
     }
 
-    for (size_t i = 0; i < transcript.count; ++i) {
-        const struct segment *segment = &transcript.segments[i];
+    if (output_write(&transcript, output)) {
+        goto cleanup;
+    }
 
-        printf(
-                "[%8.2f - %8.2f] %s\n",
-                segment->start_cs / 100.0,
-                segment->end_cs / 100.0,
-                segment->text
-        );
+    if (output) {
+        fprintf(stderr, "Saved: %s\n", output);
     }
 
     fprintf(
@@ -153,7 +158,14 @@ int main(int argc, char **argv) {
     }
 
     if (argc == 2 && argv[1][0] != '-') {
-        return transcribe(argv[1]);
+        return transcribe(argv[1], NULL);
+    }
+
+    if (argc == 4 && argv[1][0] != '-' &&
+            (strcmp(argv[2], "-o") == 0 ||
+                    strcmp(argv[2], "--output") == 0)) {
+
+        return transcribe(argv[1], argv[3]);
     }
 
     fprintf(stderr, "Unsupported arguments. Run %s --help.\n", argv[0]);
