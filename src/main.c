@@ -1,5 +1,6 @@
 #include "cli.h"
-#include "tui.h"
+#include "prompt.h"
+#include "renderer.h"
 #include "audio.h"
 #include "inference.h"
 #include "output.h"
@@ -95,6 +96,51 @@ static void print_task_info(
     );
 
     fprintf(stderr, "\n");
+}
+
+static int prompt_missing_input(
+        struct cli_options *options,
+        char **input,
+        char **output
+) {
+    if (options->input) {
+        return 0;
+    }
+
+    if (!prompt_available()) {
+        fprintf(
+                stderr,
+                "input file is required when running without a terminal\n"
+        );
+
+        return -1;
+    }
+
+    fprintf(stderr, "\ntranscribe %s\n\n", TRANSCRIBE_VERSION);
+
+    if (prompt_path(
+            "input file: ",
+            false,
+            input
+    )) {
+        return -1;
+    }
+
+    options->input = *input;
+
+    if (!options->output) {
+        if (prompt_path(
+                "output file or format (empty = stdout): ",
+                true,
+                output
+        )) {
+            return -1;
+        }
+
+        options->output = *output;
+    }
+
+    return 0;
 }
 
 static int probe_audio(const char *input) {
@@ -196,19 +242,16 @@ static int transcribe(
         goto cleanup;
     }
 
-    fprintf(
-            stderr,
-            "\ncompleted: %zu segments\n",
-            transcript.count
+    renderer_summary(
+            transcript.count,
+            options->output
     );
-
-    if (options->output) {
-        fprintf(stderr, "saved: %s\n", options->output);
-    }
 
     status = EXIT_SUCCESS;
 
     cleanup:
+    renderer_finish(false);
+
     transcript_free(&transcript);
     audio_free(&audio);
 
@@ -246,6 +289,16 @@ int main(int argc, char **argv) {
 
     int status = EXIT_FAILURE;
 
+    if (options.command == CLI_TRANSCRIBE &&
+            prompt_missing_input(
+                    &options,
+                    &interactive_input,
+                    &interactive_output
+            )) {
+
+        goto cleanup;
+    }
+
     if (cli_load_settings(&options, &settings)) {
         goto cleanup;
     }
@@ -256,47 +309,6 @@ int main(int argc, char **argv) {
         status = EXIT_SUCCESS;
 
         goto cleanup;
-    }
-
-    if (options.command == CLI_TUI) {
-        if (!tui_available()) {
-            fprintf(
-                    stderr,
-                    "interactive mode requires a terminal\n"
-            );
-
-            goto cleanup;
-        }
-
-        fprintf(
-                stderr,
-                "\ntranscribe %s\n\n",
-                TRANSCRIBE_VERSION
-        );
-
-        if (!options.input) {
-            if (tui_prompt_path(
-                    "input file: ",
-                    false,
-                    &interactive_input
-            )) {
-                goto cleanup;
-            }
-
-            options.input = interactive_input;
-        }
-
-        if (!options.output) {
-            if (tui_prompt_path(
-                    "output file or format (empty = stdout): ",
-                    true,
-                    &interactive_output
-            )) {
-                goto cleanup;
-            }
-
-            options.output = interactive_output;
-        }
     }
 
     if (output_resolve_path(
@@ -310,6 +322,8 @@ int main(int argc, char **argv) {
     }
 
     options.output = resolved_output;
+
+    renderer_configure(options.verbose);
 
     inference_configure_logging(options.verbose);
 

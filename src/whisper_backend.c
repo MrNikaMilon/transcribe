@@ -1,5 +1,5 @@
 #include "inference.h"
-#include "tui.h"
+#include "renderer.h"
 
 #include <whisper.h>
 #include <ggml-backend.h>
@@ -28,9 +28,7 @@ static void backend_log(
     }
 
     if (visible && text) {
-        tui_progress_finish();
-
-        fputs(text, stderr);
+        renderer_log(text);
     }
 
     funlockfile(stderr);
@@ -52,7 +50,7 @@ static void progress_callback(
     (void)state;
     (void)user_data;
 
-    tui_progress(percent);
+    renderer_progress(percent);
 }
 
 void transcript_free(struct transcript *transcript) {
@@ -78,7 +76,7 @@ int inference_run(
         return -1;
     }
 
-    fprintf(stderr, "loading model...\n");
+    renderer_spinner_start("loading model");
 
     ggml_backend_load_all();
 
@@ -92,6 +90,8 @@ int inference_run(
                     settings->model_path,
                     context_params
             );
+
+    renderer_finish(context != NULL);
 
     if (!context) {
         fprintf(stderr, "cannot load whisper model\n");
@@ -127,7 +127,7 @@ int inference_run(
 
     int status = -1;
 
-    tui_progress(0);
+    renderer_progress_start("transcribing");
 
     int inference_status = whisper_full(
             context,
@@ -136,15 +136,14 @@ int inference_run(
             audio->count
     );
 
-    if (inference_status == 0) {
-        tui_progress(100);
-    }
-
-    tui_progress_finish();
+    renderer_finish(inference_status == 0);
 
     if (inference_status != 0) {
-        fprintf(stderr, "whisper inference failed: %d\n",
-                inference_status);
+        fprintf(
+                stderr,
+                "whisper inference failed: %d\n",
+                inference_status
+        );
 
         goto cleanup;
     }
@@ -152,6 +151,8 @@ int inference_run(
     int count = whisper_full_n_segments(context);
 
     if (count < 0) {
+        fprintf(stderr, "cannot read whisper segments\n");
+
         goto cleanup;
     }
 
@@ -171,7 +172,8 @@ int inference_run(
     result->count = (size_t)count;
 
     for (int i = 0; i < count; ++i) {
-        struct segment *segment = &result->segments[i];
+        struct segment *segment =
+                &result->segments[i];
 
         segment->start_cs =
                 whisper_full_get_segment_t0(context, i);
@@ -194,6 +196,8 @@ int inference_run(
     status = 0;
 
     cleanup:
+    renderer_finish(false);
+
     whisper_free(context);
 
     if (status != 0) {
