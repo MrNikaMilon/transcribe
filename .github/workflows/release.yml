@@ -6,6 +6,10 @@ name: release
       - "v*"
   pull_request:
     paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "include/**"
+      - "resources/transcribe.conf"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -25,13 +29,14 @@ jobs:
           persist-credentials: false
 
       - name: install dependencies
-        run: brew install cmake ffmpeg whisper.cpp
+        run: brew install cmake ffmpeg
 
       - name: configure
         run: |
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix whisper.cpp);$(brew --prefix ggml)"
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
 
       - name: build
         run: cmake --build build --parallel 3
@@ -58,17 +63,58 @@ jobs:
       - name: install
         run: cmake --install build --prefix "$PWD/dist/transcribe"
 
+      - name: verify binary portability
+        run: |
+          BIN="dist/transcribe/bin/transcribe"
+
+          test "$(lipo -archs "$BIN")" = "arm64"
+
+          otool -L "$BIN"
+
+          otool -L "$BIN" | awk '
+            NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// {
+              print "unexpected dependency:", $1
+              failed = 1
+            }
+            END {
+              exit failed
+            }
+          '
+
       - name: verify installation
         run: |
-          TRANSCRIBE_HOME="$RUNNER_TEMP/transcribe-data" \
-            ./dist/transcribe/bin/transcribe --show-config
+          BIN="$PWD/dist/transcribe/bin/transcribe"
+
+          export TRANSCRIBE_HOME="$RUNNER_TEMP/transcribe-data"
+
+          cd "$RUNNER_TEMP"
+
+          "$BIN" --version
+          "$BIN" --help
+          "$BIN" --show-config
+
+          ffmpeg -v error \
+            -f lavfi \
+            -i "sine=frequency=440:sample_rate=44100" \
+            -t 1 \
+            test.wav
+
+          "$BIN" --probe-audio test.wav
 
       - name: build metadata
         run: |
           {
             sw_vers
             uname -m
-            brew list --versions ffmpeg whisper.cpp ggml
+
+            echo
+            brew list --versions cmake ffmpeg
+
+            echo
+            echo "whisper.cpp revision:"
+            git -C build/_deps/whisper_cpp-src rev-parse HEAD
+
+            echo
             otool -L dist/transcribe/bin/transcribe
           } > dist/transcribe/build-info.txt
 
@@ -80,6 +126,16 @@ jobs:
 
           tar -czf "$ARCHIVE" transcribe
           shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+
+      - name: verify archive
+        run: |
+          cd dist
+
+          ARCHIVE="transcribe-${RELEASE_VERSION}-macos-arm64.tar.gz"
+
+          shasum -a 256 -c "$ARCHIVE.sha256"
+
+          tar -tzf "$ARCHIVE"
 
       - name: upload artifact
         uses: actions/upload-artifact@v7
@@ -125,5 +181,5 @@ jobs:
             --verify-tag \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
-            --notes "macOS ARM64 build. Requires Homebrew ffmpeg and whisper.cpp. Model weights are not included." \
+            --notes "macOS ARM64 build with statically linked whisper.cpp and ggml. Requires ffmpeg. Model weights are not included." \
             "${FLAGS[@]}"

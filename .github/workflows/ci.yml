@@ -1,6 +1,6 @@
 name: ci
 
-on:
+"on":
   push:
   pull_request:
   workflow_dispatch:
@@ -21,16 +21,36 @@ jobs:
           persist-credentials: false
 
       - name: install dependencies
-        run: brew install cmake ffmpeg whisper.cpp
+        run: brew install cmake ffmpeg
 
       - name: configure
         run: |
           cmake -S . -B build \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix whisper.cpp);$(brew --prefix ggml)"
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
 
       - name: build
         run: cmake --build build --parallel 3
+
+      - name: test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: verify binary portability
+        run: |
+          test "$(lipo -archs ./build/transcribe)" = "arm64"
+
+          otool -L ./build/transcribe
+
+          otool -L ./build/transcribe | awk '
+            NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// {
+              print "unexpected dependency:", $1
+              failed = 1
+            }
+            END {
+              exit failed
+            }
+          '
 
       - name: smoke tests
         run: |
@@ -47,9 +67,3 @@ jobs:
             "$RUNNER_TEMP/test.wav"
 
           ./build/transcribe --probe-audio "$RUNNER_TEMP/test.wav"
-
-      - name: invalid arguments test
-        run: |
-          if ./build/transcribe --unknown; then
-            exit 1
-          fi
