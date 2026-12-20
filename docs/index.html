@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#090909">
@@ -10,6 +9,7 @@
 
     <title>transcribe — recordings into text</title>
 
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -73,7 +73,7 @@
             <div class="terminal">
                 <div class="command-line">
                     <span class="prompt">$</span>
-                    <code id="command">./build/transcribe interview.wav -l en -o md</code>
+                    <code id="command">transcribe interview.wav -l en -o md</code>
                 </div>
 
                 <dl>
@@ -165,8 +165,8 @@
             <h2>start in your terminal.</h2>
 
             <p>
-                transcribe is in early development.
-                build from source on macos and add your model weights.
+                install with homebrew or build from source.
+                add your model weights and start transcribing.
             </p>
 
             <a class="text-link"
@@ -178,33 +178,28 @@
         <div class="steps">
             <div class="snippet">
                 <div class="snippet-head">
-                    <span>clone</span>
-                    <button class="copy" data-copy="clone">copy</button>
+                    <span>homebrew</span>
+                    <button type="button"
+                            class="copy"
+                            data-copy="brew-install">
+                        copy
+                    </button>
                 </div>
 
-                <pre><code id="clone">git clone https://github.com/MrNikaMilon/transcribe.git
-cd transcribe</code></pre>
+                <pre><code id="brew-install">brew install mrnikamilon/tap/transcribe</code></pre>
             </div>
 
             <div class="snippet">
                 <div class="snippet-head">
-                    <span>dependencies</span>
-                    <button class="copy" data-copy="deps">copy</button>
+                    <span>models</span>
+                    <button type="button"
+                            class="copy"
+                            data-copy="model-dir">
+                        copy
+                    </button>
                 </div>
 
-                <pre><code id="deps">brew install cmake ffmpeg whisper.cpp</code></pre>
-            </div>
-
-            <div class="snippet">
-                <div class="snippet-head">
-                    <span>build</span>
-                    <button class="copy" data-copy="build">copy</button>
-                </div>
-
-                <pre><code id="build">cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix whisper.cpp);$(brew --prefix ggml)"
-
-cmake --build build -j4</code></pre>
+                <pre><code id="model-dir">transcribe --show-config</code></pre>
             </div>
 
             <p class="model-links">
@@ -213,10 +208,34 @@ cmake --build build -j4</code></pre>
                     whisper large v3
                 </a>
                 and
-                <a href="https://huggingface.co/ggml-org/whisper-vad/tree/main">
+                <a href="https://huggingface.co/ggml-org/whisper-vad/blob/main/ggml-silero-v6.2.0.bin">
                     silero vad
                 </a>
-                to <code>resources/models/</code>.
+                to the model directory shown in your configuration.
+            </p>
+
+            <div class="snippet">
+                <div class="snippet-head">
+                    <span>build from source</span>
+                    <button type="button"
+                            class="copy"
+                            data-copy="build">
+                        copy
+                    </button>
+                </div>
+
+                <pre><code id="build">brew install cmake ffmpeg
+
+git clone https://github.com/MrNikaMilon/transcribe.git
+cd transcribe
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 3</code></pre>
+            </div>
+
+            <p class="model-links">
+                source builds use <code>resources/models/</code>
+                for model weights.
             </p>
         </div>
     </section>
@@ -228,6 +247,10 @@ cmake --build build -j4</code></pre>
     <div>
         <a href="https://github.com/MrNikaMilon/transcribe/releases">
             releases
+        </a>
+
+        <a href="https://github.com/MrNikaMilon/homebrew-tap">
+            homebrew
         </a>
 
         <a href="https://github.com/MrNikaMilon/transcribe">
@@ -242,7 +265,8 @@ cmake --build build -j4</code></pre>
             try {
                 await navigator.clipboard.writeText(value);
                 return;
-            } catch (_) {}
+            } catch (_) {
+            }
         }
 
         const field = document.createElement("textarea");
