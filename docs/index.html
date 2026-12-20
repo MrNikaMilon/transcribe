@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en" data-repository="">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+          content="a native cli tool for local audio and video transcription.">
+    <meta name="theme-color" content="#10120f">
+
+    <title>transcribe — speech to text, without the cloud</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<header class="site-header shell">
+    <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">&gt;_</span>
+        transcribe
+    </a>
+
+    <nav aria-label="main navigation">
+        <a href="#usage">usage</a>
+        <a href="#install">install</a>
+        <a data-repo-link hidden>github ↗</a>
+    </nav>
+</header>
+
+<main class="shell">
+    <section class="hero">
+        <div class="hero-copy">
+
+            <p class="platform">
+                <span class="status-dot"></span>
+                macos · apple silicon
+            </p>
+
+            <h1>
+                speech to text,<br>
+                <span>without the cloud.</span>
+            </h1>
+
+            <p class="description">
+                a native cli for turning audio and video into text.
+                no uploads, no accounts. just your terminal.
+            </p>
+
+            <div class="actions">
+                <a class="button primary" href="#install">
+                    get started ↓
+                </a>
+
+                <a class="button secondary" data-repo-link hidden>
+                    view source ↗
+                </a>
+            </div>
+        </div>
+
+        <div class="terminal" id="usage"
+             aria-label="example terminal output">
+
+            <div class="terminal-top">
+                <span class="window-dots" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                </span>
+
+                <span class="terminal-title">transcribe</span>
+
+                <button class="copy" data-copy="example">
+                    copy
+                </button>
+            </div>
+
+            <div class="terminal-body">
+                <div class="command-line">
+                    <span class="prompt">$</span>
+                    <code id="example">./build/transcribe interview.wav -o md</code>
+                </div>
+
+                <dl class="task">
+                    <div>
+                        <dt>input</dt>
+                        <dd>interview.wav</dd>
+                    </div>
+                    <div>
+                        <dt>duration</dt>
+                        <dd>00:00:30</dd>
+                    </div>
+                    <div>
+                        <dt>model</dt>
+                        <dd>whisper large v3</dd>
+                    </div>
+                    <div>
+                        <dt>device</dt>
+                        <dd>apple metal</dd>
+                    </div>
+                </dl>
+
+                <div class="progress-label">
+                    <span>transcribing</span>
+                    <strong>100%</strong>
+                </div>
+
+                <div class="progress"
+                     role="img"
+                     aria-label="example transcription complete">
+                    <span></span>
+                </div>
+
+                <div class="terminal-result">
+                    <span class="success">✓</span>
+                    completed: 9 segments
+
+                    <div class="saved">
+                        saved: interview.md
+                    </div>
+                </div>
+            </div>
+
+            <div class="terminal-bottom">
+                <span>example session</span>
+                <span>txt / md / json / srt</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="features" aria-label="features">
+        <article>
+            <h2>local by design</h2>
+            <p>
+                your recordings stay on your machine,
+                where they belong.
+            </p>
+        </article>
+
+        <article>
+            <h2>native performance</h2>
+            <p>
+                built in c17 with whisper.cpp
+                and metal acceleration.
+            </p>
+        </article>
+
+        <article>
+            <h2>text that fits your workflow</h2>
+            <p>
+                export to plain text, markdown,
+                json, or subtitles.
+            </p>
+        </article>
+    </section>
+
+    <section id="install" class="install">
+        <div>
+            <h2>start from your terminal.</h2>
+
+            <p>
+                currently in early development.
+                build from source on macos, add your model
+                weights, and transcribe a recording.
+            </p>
+
+            <a class="text-link" data-repo-link hidden>
+                read the setup guide ↗
+            </a>
+        </div>
+
+        <div class="steps">
+
+            <div class="snippet" id="clone-step" hidden>
+                <div class="snippet-head">
+                    <span>clone the repository</span>
+
+                    <button class="copy" data-copy="clone-command">
+                        copy
+                    </button>
+                </div>
+
+                <pre><code id="clone-command"></code></pre>
+            </div>
+
+            <div class="snippet">
+                <div class="snippet-head">
+                    <span>install dependencies</span>
+
+                    <button class="copy" data-copy="dependencies">
+                        copy
+                    </button>
+                </div>
+
+                <pre><code id="dependencies">brew install cmake ffmpeg whisper.cpp</code></pre>
+            </div>
+
+            <div class="snippet">
+                <div class="snippet-head">
+                    <span>build</span>
+
+                    <button class="copy" data-copy="build-command">
+                        copy
+                    </button>
+                </div>
+
+                <pre><code id="build-command">cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix whisper.cpp);$(brew --prefix ggml)"
+cmake --build build -j4</code></pre>
+            </div>
+
+            <p class="model-links">
+                place
+                <a href="https://huggingface.co/ggerganov/whisper.cpp">whisper</a>
+                and
+                <a href="https://huggingface.co/ggml-org/whisper-vad">silero vad</a>
+                weights in <code>resources/models/</code>.
+            </p>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer shell">
+    <a class="brand" href="#">transcribe</a>
+
+    <p>local transcription. simple by choice.</p>
+
+    <a data-repo-link hidden>github ↗</a>
+</footer>
+
+<script>
+    let repository =
+        document.documentElement.dataset.repository.trim();
+
+    // automatically detect the repository on github pages.
+    if (!repository && location.hostname.endsWith(".github.io")) {
+        const owner = location.hostname.split(".")[0];
+
+        const project = location.pathname
+            .split("/")
+            .filter(Boolean)[0];
+
+        repository = project
+            ? owner + "/" + project
+            : owner + "/" + owner + ".github.io";
+    }
+
+    if (/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+        const url = "https://github.com/" + repository;
+
+        document.querySelectorAll("[data-repo-link]")
+            .forEach(link => {
+                link.href = url;
+                link.hidden = false;
+            });
+
+        document.querySelector("#clone-command").textContent =
+            "git clone " + url + ".git\ncd " +
+            repository.split("/")[1];
+
+        document.querySelector("#clone-step").hidden = false;
+    }
+
+    async function copyText(value) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(value);
+                return;
+            } catch (_) {}
+        }
+
+        const field = document.createElement("textarea");
+
+        field.value = value;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+
+        document.body.append(field);
+
+        field.select();
+
+        try {
+            if (!document.execCommand("copy")) {
+                throw new Error("copy failed");
+            }
+        } finally {
+            field.remove();
+        }
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(button => {
+        button.addEventListener("click", async () => {
+            try {
+                const value = document
+                    .getElementById(button.dataset.copy)
+                    .textContent;
+
+                await copyText(value);
+
+                button.textContent = "copied";
+            } catch (_) {
+                button.textContent = "select to copy";
+            }
+
+            setTimeout(() => {
+                button.textContent = "copy";
+            }, 1700);
+        });
+    });
+</script>
+</body>
+</html>
