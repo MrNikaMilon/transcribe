@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -29,28 +30,106 @@ static enum output_format resolve_format(const char *path) {
         return INVALID;
     }
 
-    if (strcmp(extension, ".txt") == 0) {
+    if (strcasecmp(extension, ".txt") == 0) {
         return TXT;
     }
 
-    if (strcmp(extension, ".md") == 0) {
+    if (strcasecmp(extension, ".md") == 0) {
         return MD;
     }
 
-    if (strcmp(extension, ".srt") == 0) {
+    if (strcasecmp(extension, ".srt") == 0) {
         return SRT;
     }
 
-    if (strcmp(extension, ".json") == 0) {
+    if (strcasecmp(extension, ".json") == 0) {
         return JSON;
     }
 
     return INVALID;
 }
 
+int output_resolve_path(
+        const char *input,
+        const char *output,
+        char **resolved
+) {
+    *resolved = NULL;
+
+    if (!output) {
+        return 0;
+    }
+
+    static const char *formats[] = {
+            "md",
+            "txt",
+            "json",
+            "srt"
+    };
+
+    const char *candidate =
+            output[0] == '.' ? output + 1 : output;
+
+    const char *extension = NULL;
+
+    for (size_t i = 0;
+         i < sizeof(formats) / sizeof(formats[0]);
+         ++i) {
+
+        if (strcasecmp(candidate, formats[i]) == 0) {
+            extension = formats[i];
+            break;
+        }
+    }
+
+    if (!extension) {
+        *resolved = strdup(output);
+
+        return *resolved ? 0 : -1;
+    }
+
+    if (!input || !*input) {
+        return -1;
+    }
+
+    const char *name = strrchr(input, '/');
+
+    name = name ? name + 1 : input;
+
+    const char *dot = strrchr(name, '.');
+
+    size_t stem = dot && dot != name
+            ? (size_t)(dot - input)
+            : strlen(input);
+
+    size_t ext_length = strlen(extension);
+
+    if (stem > SIZE_MAX - ext_length - 2) {
+        return -1;
+    }
+
+    *resolved = malloc(stem + ext_length + 2);
+
+    if (!*resolved) {
+        return -1;
+    }
+
+    memcpy(*resolved, input, stem);
+
+    (*resolved)[stem] = '.';
+
+    memcpy(
+            *resolved + stem + 1,
+            extension,
+            ext_length + 1
+    );
+
+    return 0;
+}
+
 int output_validate(const char *path) {
     if (resolve_format(path) == INVALID) {
-        fprintf(stderr, "Unsupported output format\n");
+        fprintf(stderr, "unsupported output format\n");
         return -1;
     }
 
@@ -61,7 +140,7 @@ int output_validate(const char *path) {
     struct stat status;
 
     if (lstat(path, &status) == 0) {
-        fprintf(stderr, "Output already exists: %s\n", path);
+        fprintf(stderr, "output already exists: %s\n", path);
         return -1;
     }
 
@@ -85,14 +164,14 @@ int output_validate(const char *path) {
         return -1;
     }
 
-    int valid = stat(parent, &status) == 0
-            && S_ISDIR(status.st_mode)
-            && access(parent, W_OK | X_OK) == 0;
+    int valid = stat(parent, &status) == 0 &&
+            S_ISDIR(status.st_mode) &&
+            access(parent, W_OK | X_OK) == 0;
 
     if (!valid) {
         fprintf(
                 stderr,
-                "Output directory is inaccessible: %s\n",
+                "output directory is inaccessible: %s\n",
                 parent
         );
     }
@@ -190,17 +269,20 @@ static int write_content(
 
                 write_trimmed(file, segment->text);
                 fputc('\n', file);
+
                 break;
 
             case TXT:
                 write_trimmed(file, segment->text);
                 fputc('\n', file);
+
                 break;
 
             case MD:
                 fprintf(file, "**%s** ", start);
                 write_trimmed(file, segment->text);
                 fputs("\n\n", file);
+
                 break;
 
             case SRT:
@@ -214,6 +296,7 @@ static int write_content(
 
                 write_trimmed(file, segment->text);
                 fputs("\n\n", file);
+
                 break;
 
             case JSON:
@@ -231,6 +314,7 @@ static int write_content(
 
                 write_json_string(file, segment->text);
                 fputc('}', file);
+
                 break;
 
             default:
@@ -279,13 +363,20 @@ int output_write(
         return -1;
     }
 
-    snprintf(temporary, length, "%s%s", path, suffix);
+    snprintf(
+            temporary,
+            length,
+            "%s%s",
+            path,
+            suffix
+    );
 
     int fd = mkstemp(temporary);
 
     if (fd < 0) {
         perror("mkstemp");
         free(temporary);
+
         return -1;
     }
 
@@ -293,13 +384,19 @@ int output_write(
 
     if (!file) {
         perror("fdopen");
+
         close(fd);
         unlink(temporary);
         free(temporary);
+
         return -1;
     }
 
-    int status = write_content(file, transcript, format);
+    int status = write_content(
+            file,
+            transcript,
+            format
+    );
 
     if (fflush(file) == EOF) {
         status = -1;
@@ -315,6 +412,7 @@ int output_write(
 
     if (status == 0 && link(temporary, path) != 0) {
         perror("publish output");
+
         status = -1;
     }
 
@@ -322,14 +420,14 @@ int output_write(
         if (unlink(temporary) != 0) {
             fprintf(
                     stderr,
-                    "Output saved; temporary file remains: %s\n",
+                    "output saved; temporary file remains: %s\n",
                     temporary
             );
         }
     } else {
         fprintf(
                 stderr,
-                "Output failed. Temporary file preserved: %s\n",
+                "output failed. temporary file preserved: %s\n",
                 temporary
         );
     }

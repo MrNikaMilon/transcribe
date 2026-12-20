@@ -1,4 +1,5 @@
 #include "inference.h"
+#include "tui.h"
 
 #include <whisper.h>
 #include <ggml-backend.h>
@@ -6,6 +7,40 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+static bool verbose_logging = false;
+
+static void backend_log(
+        enum ggml_log_level level,
+        const char *text,
+        void *user_data
+) {
+    (void)user_data;
+
+    static bool visible = false;
+
+    flockfile(stderr);
+
+    if (level != GGML_LOG_LEVEL_CONT) {
+        visible = verbose_logging ||
+                level == GGML_LOG_LEVEL_WARN ||
+                level == GGML_LOG_LEVEL_ERROR;
+    }
+
+    if (visible && text) {
+        tui_progress_finish();
+
+        fputs(text, stderr);
+    }
+
+    funlockfile(stderr);
+}
+
+void inference_configure_logging(bool verbose) {
+    verbose_logging = verbose;
+
+    whisper_log_set(backend_log, NULL);
+}
 
 static void progress_callback(
         struct whisper_context *context,
@@ -15,14 +50,9 @@ static void progress_callback(
 ) {
     (void)context;
     (void)state;
+    (void)user_data;
 
-    int *last = user_data;
-
-    if (percent >= *last + 10) {
-        *last = percent;
-
-        fprintf(stderr, "Transcribing: %d%%\n", percent);
-    }
+    tui_progress(percent);
 }
 
 void transcript_free(struct transcript *transcript) {
@@ -43,9 +73,12 @@ int inference_run(
     *result = (struct transcript){0};
 
     if (!settings->model_path) {
-        fprintf(stderr, "Whisper model is not configured\n");
+        fprintf(stderr, "whisper model is not configured\n");
+
         return -1;
     }
+
+    fprintf(stderr, "loading model...\n");
 
     ggml_backend_load_all();
 
@@ -54,8 +87,6 @@ int inference_run(
 
     context_params.use_gpu = settings->gpu;
 
-    fprintf(stderr, "Loading model: %s\n", settings->model_path);
-
     struct whisper_context *context =
             whisper_init_from_file_with_params(
                     settings->model_path,
@@ -63,7 +94,8 @@ int inference_run(
             );
 
     if (!context) {
-        fprintf(stderr, "Cannot load Whisper model\n");
+        fprintf(stderr, "cannot load whisper model\n");
+
         return -1;
     }
 
@@ -90,15 +122,30 @@ int inference_run(
     params.vad = settings->vad_model_path != NULL;
     params.vad_model_path = settings->vad_model_path;
 
-    int last_progress = -10;
-
     params.progress_callback = progress_callback;
-    params.progress_callback_user_data = &last_progress;
+    params.progress_callback_user_data = NULL;
 
     int status = -1;
 
-    if (whisper_full(context, params, audio->data, audio->count) != 0) {
-        fprintf(stderr, "Whisper inference failed\n");
+    tui_progress(0);
+
+    int inference_status = whisper_full(
+            context,
+            params,
+            audio->data,
+            audio->count
+    );
+
+    if (inference_status == 0) {
+        tui_progress(100);
+    }
+
+    tui_progress_finish();
+
+    if (inference_status != 0) {
+        fprintf(stderr, "whisper inference failed: %d\n",
+                inference_status);
+
         goto cleanup;
     }
 
@@ -116,6 +163,7 @@ int inference_run(
 
         if (!result->segments) {
             perror("calloc");
+
             goto cleanup;
         }
     }
@@ -138,6 +186,7 @@ int inference_run(
 
         if (!segment->text) {
             perror("strdup");
+
             goto cleanup;
         }
     }

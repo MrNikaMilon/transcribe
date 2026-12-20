@@ -1,72 +1,130 @@
-#include "config.h"
+#include "cli.h"
+#include "tui.h"
 #include "audio.h"
 #include "inference.h"
 #include "output.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
-static const char *config_path(void) {
-    const char *path = getenv("TRANSCRIBE_CONFIG");
+static bool readable_file(const char *path) {
+    struct stat status;
 
-    return path && *path
-            ? path
-            : TRANSCRIBE_DEFAULT_CONFIG;
+    return path &&
+            stat(path, &status) == 0 &&
+            S_ISREG(status.st_mode) &&
+            access(path, R_OK) == 0;
 }
 
-static void print_help(const char *program) {
-    printf("Usage: %s [options] <input>\n\n", program);
+static const char *file_name(const char *path) {
+    const char *separator = strrchr(path, '/');
 
-    puts("  --help              Show help");
-    puts("  --version           Show version");
-    puts("  --show-config       Show current configuration");
-    puts("  --probe-audio FILE  Inspect audio");
-    puts("  -o, --output FILE   Save transcription");
-    puts("  FILE                Transcribe audio or video");
+    return separator ? separator + 1 : path;
 }
 
-static int print_config(void) {
-    const char *path = config_path();
+static void print_config(
+        const char *path,
+        const struct settings *settings
+) {
+    printf("config:     %s\n", path);
 
-    struct settings settings = {0};
+    printf("model:      %s\n", settings->model_path
+            ? settings->model_path : "not configured");
 
-    if (settings_load(&settings, path)) {
-        return EXIT_FAILURE;
-    }
+    printf("vad model:  %s\n", settings->vad_model_path
+            ? settings->vad_model_path : "disabled");
 
-    printf("Config:     %s\n", path);
-    printf("Model:      %s\n", settings.model_path
-            ? settings.model_path : "not configured");
-    printf("VAD model:  %s\n", settings.vad_model_path
-            ? settings.vad_model_path : "disabled");
-    printf("Language:   %s\n", settings.language);
-    printf("Threads:    %d\n", settings.threads);
-    printf("GPU:        %s\n", settings.gpu ? "enabled" : "disabled");
-    printf("No context: %s\n", settings.no_context ? "true" : "false");
+    printf("language:   %s\n", settings->language);
+    printf("threads:    %d\n", settings->threads);
 
-    settings_free(&settings);
+    printf("gpu:        %s\n",
+            settings->gpu ? "enabled" : "disabled");
 
-    return EXIT_SUCCESS;
+    printf("no context: %s\n",
+            settings->no_context ? "true" : "false");
+}
+
+static void print_task_info(
+        const struct cli_options *options,
+        const struct settings *settings,
+        const struct audio_samples *audio
+) {
+    int duration = audio->count / AUDIO_SAMPLE_RATE;
+
+    fprintf(stderr, "\n");
+
+    fprintf(
+            stderr,
+            "input:     %s\n",
+            file_name(options->input)
+    );
+
+    fprintf(
+            stderr,
+            "duration:  %02d:%02d:%02d\n",
+            duration / 3600,
+            (duration / 60) % 60,
+            duration % 60
+    );
+
+    fprintf(
+            stderr,
+            "model:     %s\n",
+            file_name(settings->model_path)
+    );
+
+    fprintf(
+            stderr,
+            "language:  %s\n",
+            settings->language
+    );
+
+    fprintf(
+            stderr,
+            "device:    %s\n",
+            settings->gpu ? "gpu (requested)" : "cpu"
+    );
+
+    fprintf(
+            stderr,
+            "threads:   %d\n",
+            settings->threads
+    );
+
+    fprintf(stderr, "\n");
 }
 
 static int probe_audio(const char *input) {
     struct audio_samples audio = {0};
 
-    if (audio_decode(input, &audio)) {
+    if (!readable_file(input) ||
+            audio_decode(input, &audio)) {
+
+        fprintf(
+                stderr,
+                "cannot inspect audio: %s\n",
+                input
+        );
+
+        audio_free(&audio);
+
         return EXIT_FAILURE;
     }
 
-    printf("Samples:     %d\n", audio.count);
-    printf("Sample rate: %d Hz\n", AUDIO_SAMPLE_RATE);
-    printf("Channels:    1\n");
+    printf("samples:     %d\n", audio.count);
+    printf("sample rate: %d Hz\n", AUDIO_SAMPLE_RATE);
+    printf("channels:    1\n");
 
     printf(
-            "Duration:    %.2f sec\n",
+            "duration:    %.2f sec\n",
             (double)audio.count / AUDIO_SAMPLE_RATE
     );
 
     printf(
-            "PCM size:    %.2f MiB\n",
+            "pcm size:    %.2f MiB\n",
             (double)audio.count * sizeof(float) / 1048576.0
     );
 
@@ -76,99 +134,193 @@ static int probe_audio(const char *input) {
 }
 
 static int transcribe(
-        const char *input,
-        const char *output
+        const struct cli_options *options,
+        const struct settings *settings
 ) {
-    struct settings settings = {0};
     struct audio_samples audio = {0};
     struct transcript transcript = {0};
 
     int status = EXIT_FAILURE;
 
-    if (output_validate(output)) {
+    if (!readable_file(options->input)) {
+        fprintf(
+                stderr,
+                "input file is missing or unreadable: %s\n",
+                options->input
+        );
+
         goto cleanup;
     }
 
-    if (settings_load(&settings, config_path())) {
+    if (output_validate(options->output)) {
         goto cleanup;
     }
 
-    fprintf(stderr, "Decoding audio: %s\n", input);
+    if (!readable_file(settings->model_path)) {
+        fprintf(
+                stderr,
+                "model is missing or unreadable: %s\n",
+                settings->model_path
+                        ? settings->model_path
+                        : "(unset)"
+        );
 
-    if (audio_decode(input, &audio)) {
+        goto cleanup;
+    }
+
+    if (settings->vad_model_path &&
+            !readable_file(settings->vad_model_path)) {
+
+        fprintf(
+                stderr,
+                "vad model is missing or unreadable: %s\n",
+                settings->vad_model_path
+        );
+
+        goto cleanup;
+    }
+
+    fprintf(stderr, "decoding audio...\n");
+
+    if (audio_decode(options->input, &audio)) {
+        goto cleanup;
+    }
+
+    print_task_info(options, settings, &audio);
+
+    if (inference_run(settings, &audio, &transcript)) {
+        goto cleanup;
+    }
+
+    if (output_write(&transcript, options->output)) {
         goto cleanup;
     }
 
     fprintf(
             stderr,
-            "Audio duration: %.2f sec\n",
-            (double)audio.count / AUDIO_SAMPLE_RATE
-    );
-
-    if (inference_run(&settings, &audio, &transcript)) {
-        goto cleanup;
-    }
-
-    if (output_write(&transcript, output)) {
-        goto cleanup;
-    }
-
-    if (output) {
-        fprintf(stderr, "Saved: %s\n", output);
-    }
-
-    fprintf(
-            stderr,
-            "Completed: %zu segments\n",
+            "\ncompleted: %zu segments\n",
             transcript.count
     );
+
+    if (options->output) {
+        fprintf(stderr, "saved: %s\n", options->output);
+    }
 
     status = EXIT_SUCCESS;
 
     cleanup:
     transcript_free(&transcript);
     audio_free(&audio);
-    settings_free(&settings);
 
     return status;
 }
 
 int main(int argc, char **argv) {
-    if (argc == 1) {
-        print_help(argv[0]);
-        return EXIT_SUCCESS;
+    struct cli_options options;
+
+    if (cli_parse(argc, argv, &options)) {
+        return EXIT_FAILURE;
     }
 
-    if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-        print_help(argv[0]);
-        return EXIT_SUCCESS;
+    switch (options.command) {
+        case CLI_HELP:
+            cli_print_help(argv[0]);
+            return EXIT_SUCCESS;
+
+        case CLI_VERSION:
+            printf("transcribe %s\n", TRANSCRIBE_VERSION);
+            return EXIT_SUCCESS;
+
+        case CLI_PROBE_AUDIO:
+            return probe_audio(options.input);
+
+        default:
+            break;
     }
 
-    if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-        printf("transcribe %s\n", TRANSCRIBE_VERSION);
-        return EXIT_SUCCESS;
+    struct settings settings = {0};
+
+    char *resolved_output = NULL;
+    char *interactive_input = NULL;
+    char *interactive_output = NULL;
+
+    int status = EXIT_FAILURE;
+
+    if (cli_load_settings(&options, &settings)) {
+        goto cleanup;
     }
 
-    if (argc == 2 && strcmp(argv[1], "--show-config") == 0) {
-        return print_config();
+    if (options.command == CLI_SHOW_CONFIG) {
+        print_config(options.config, &settings);
+
+        status = EXIT_SUCCESS;
+
+        goto cleanup;
     }
 
-    if (argc == 3 && strcmp(argv[1], "--probe-audio") == 0) {
-        return probe_audio(argv[2]);
+    if (options.command == CLI_TUI) {
+        if (!tui_available()) {
+            fprintf(
+                    stderr,
+                    "interactive mode requires a terminal\n"
+            );
+
+            goto cleanup;
+        }
+
+        fprintf(
+                stderr,
+                "\ntranscribe %s\n\n",
+                TRANSCRIBE_VERSION
+        );
+
+        if (!options.input) {
+            if (tui_prompt_path(
+                    "input file: ",
+                    false,
+                    &interactive_input
+            )) {
+                goto cleanup;
+            }
+
+            options.input = interactive_input;
+        }
+
+        if (!options.output) {
+            if (tui_prompt_path(
+                    "output file or format (empty = stdout): ",
+                    true,
+                    &interactive_output
+            )) {
+                goto cleanup;
+            }
+
+            options.output = interactive_output;
+        }
     }
 
-    if (argc == 2 && argv[1][0] != '-') {
-        return transcribe(argv[1], NULL);
+    if (output_resolve_path(
+            options.input,
+            options.output,
+            &resolved_output
+    )) {
+        fprintf(stderr, "cannot resolve output path\n");
+
+        goto cleanup;
     }
 
-    if (argc == 4 && argv[1][0] != '-' &&
-            (strcmp(argv[2], "-o") == 0 ||
-                    strcmp(argv[2], "--output") == 0)) {
+    options.output = resolved_output;
 
-        return transcribe(argv[1], argv[3]);
-    }
+    inference_configure_logging(options.verbose);
 
-    fprintf(stderr, "Unsupported arguments. Run %s --help.\n", argv[0]);
+    status = transcribe(&options, &settings);
 
-    return EXIT_FAILURE;
+    cleanup:
+    free(resolved_output);
+    free(interactive_input);
+    free(interactive_output);
+
+    settings_free(&settings);
+
+    return status;
 }

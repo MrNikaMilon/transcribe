@@ -13,6 +13,8 @@ add_executable(transcribe
         src/audio.c
         src/whisper_backend.c
         src/output.c
+        src/cli.c
+        src/tui.c
 )
 
 set_target_properties(transcribe PROPERTIES
