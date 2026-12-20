@@ -10,6 +10,8 @@ find_package(whisper CONFIG REQUIRED)
 add_executable(transcribe
         src/main.c
         src/config.c
+        src/audio.c
+        src/whisper_backend.c
 )
 
 set_target_properties(transcribe PROPERTIES
