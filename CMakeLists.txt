@@ -1,11 +1,39 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.28)
 
 project(transcribe
         VERSION 0.2.0
         LANGUAGES C CXX
 )
 
-find_package(whisper CONFIG REQUIRED)
+include(FetchContent)
+
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+set(WHISPER_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WHISPER_BUILD_SERVER OFF CACHE BOOL "" FORCE)
+set(WHISPER_USE_SYSTEM_GGML OFF CACHE BOOL "" FORCE)
+
+set(GGML_BACKEND_DL OFF CACHE BOOL "" FORCE)
+set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+
+if (APPLE)
+    set(GGML_METAL ON CACHE BOOL "" FORCE)
+    set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "" FORCE)
+    set(GGML_BLAS ON CACHE BOOL "" FORCE)
+    set(GGML_BLAS_VENDOR Apple CACHE STRING "" FORCE)
+endif ()
+
+FetchContent_Declare(
+        whisper_cpp
+        GIT_REPOSITORY https://github.com/ggml-org/whisper.cpp.git
+        GIT_TAG v1.9.2
+        GIT_SHALLOW TRUE
+        EXCLUDE_FROM_ALL
+)
+
+FetchContent_MakeAvailable(whisper_cpp)
 
 add_executable(transcribe
         src/main.c
@@ -33,13 +61,10 @@ target_compile_definitions(transcribe PRIVATE
         TRANSCRIBE_VERSION="${PROJECT_VERSION}"
 )
 
-if (TARGET whisper)
-    target_link_libraries(transcribe PRIVATE whisper)
-elseif (TARGET whisper::whisper)
-    target_link_libraries(transcribe PRIVATE whisper::whisper)
-else ()
-    message(FATAL_ERROR "no supported libwhisper target found")
-endif ()
+target_link_libraries(transcribe PRIVATE
+        whisper
+        ggml
+)
 
 if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(transcribe PRIVATE
@@ -57,6 +82,12 @@ install(
 install(
         FILES resources/transcribe.conf
         DESTINATION share/transcribe/defaults
+)
+
+install(
+        FILES "${whisper_cpp_SOURCE_DIR}/LICENSE"
+        DESTINATION share/transcribe/licenses
+        RENAME whisper.cpp.LICENSE
 )
 
 include(CTest)
