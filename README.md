@@ -3,10 +3,12 @@
 a native cli tool for local audio and video transcription,
 written in c17 and powered by whisper.cpp.
 
-supports apple metal acceleration, silero vad, and export
-to txt, markdown, json, and srt.
-
-all transcription runs locally. no audio data is sent to external services.
+- apple metal acceleration
+- silero voice activity detection
+- interactive terminal mode
+- configurable model and inference parameters
+- txt, markdown, json and srt export
+- fully local transcription
 
 ## installation
 
@@ -30,8 +32,6 @@ cmake --build build -j4
 
 the recommended model is whisper large v3 (3.1 gb).
 
-download the model weights:
-
 ```bash
 mkdir -p resources/models
 
@@ -44,23 +44,43 @@ curl -fL https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6
 
 model weights are stored locally and excluded from git.
 
-### automatic model discovery (planned)
+## usage
 
-the application searches for compatible local models before transcription.
-if a model with a lower quality priority is found, the application recommends
-downloading whisper large v3:
+```bash
+# interactive mode
+./build/transcribe --tui
 
-```text
-found model: whisper-large-v3-q5_0
+# transcribe to stdout
+./build/transcribe recording.mp4
 
-warning: for higher transcription accuracy, we recommend
-whisper large v3 (3.1 gb).
+# export using the original filename
+./build/transcribe recording.mp4 -o md
 
-download recommended model? [y/N]:
+# export to a specific file
+./build/transcribe recording.mp4 -o result.json
+
+# override inference settings
+./build/transcribe recording.mp4 -l ru -t 4
+
+# use a specific model
+./build/transcribe recording.mp4 -m /path/to/model.bin
+
+# disable gpu acceleration
+./build/transcribe recording.mp4 --no-gpu
+
+# show detailed backend logs
+./build/transcribe recording.mp4 --verbose
+
+# inspect configuration
+./build/transcribe --show-config
+
+# show available options
+./build/transcribe --help
 ```
 
-if accepted, the recommended model is downloaded and verified.
-otherwise, transcription proceeds using the existing model.
+supported output formats: `txt`, `md`, `json`, `srt`.
+
+both `md` and `.md` are accepted as format shortcuts.
 
 ## configuration
 
@@ -75,40 +95,7 @@ gpu = true
 no_context = true
 ```
 
-use a custom configuration:
-
-```bash
-TRANSCRIBE_CONFIG=/path/to/transcribe.conf \
-  ./build/transcribe recording.mp4
-```
-
-## usage
-
-```bash
-# show help
-./build/transcribe --help
-
-# transcribe to stdout
-./build/transcribe recording.mp4
-
-# export transcription
-./build/transcribe recording.mp4 -o result.md
-./build/transcribe recording.mp4 -o result.txt
-./build/transcribe recording.mp4 -o result.json
-./build/transcribe recording.mp4 -o result.srt
-
-# inspect configuration
-./build/transcribe --show-config
-
-# inspect audio
-./build/transcribe --probe-audio recording.mp4
-```
-
-## status
-
-early development, tested on apple silicon m1.
-
-planned features:
+## roadmap
 
 - [ ] automatic model discovery and downloading
 - [ ] native ffmpeg integration
@@ -116,4 +103,13 @@ planned features:
 - [ ] background transcription
 - [ ] checkpoint recovery
 - [ ] job management
+- [ ] automated releases
 - [ ] linux support
+
+automatic model discovery will recommend whisper large v3
+when a lower-priority model is detected, allowing the user
+to download the recommended model or continue with existing weights.
+
+## status
+
+early development, tested on apple silicon m1.
