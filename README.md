@@ -51,7 +51,7 @@ model weights are stored locally and are not included in release packages.
 ## usage
 
 ```sh
-transcribe --tui
+transcribe
 
 transcribe recording.mp4
 

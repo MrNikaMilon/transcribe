@@ -8,8 +8,7 @@ enum cli_command {
     CLI_HELP,
     CLI_VERSION,
     CLI_SHOW_CONFIG,
-    CLI_PROBE_AUDIO,
-    CLI_TUI
+    CLI_PROBE_AUDIO
 };
 
 struct cli_options {

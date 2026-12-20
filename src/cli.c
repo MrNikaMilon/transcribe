@@ -6,18 +6,20 @@
 #include <string.h>
 
 void cli_print_help(const char *program) {
-    printf("usage: %s <input> [options]\n\n", program);
+    printf("usage: %s [input] [options]\n\n", program);
+
+    puts("without an input file, transcribe prompts for one in a terminal.");
+    puts("");
 
     puts("  -o, --output FILE     output file or format");
     puts("  -m, --model FILE      override model");
     puts("  -l, --language CODE   language (ru, en, auto)");
-    puts("  -t, --threads N       CPU threads");
-    puts("  --vad-model FILE      override VAD model");
-    puts("  --no-vad              disable VAD");
-    puts("  --no-gpu              disable GPU inference");
+    puts("  -t, --threads N       cpu threads");
+    puts("  --vad-model FILE      override vad model");
+    puts("  --no-vad              disable vad");
+    puts("  --no-gpu              disable gpu inference");
     puts("  --verbose             show detailed backend logs");
     puts("  --config FILE         use a custom configuration");
-    puts("  --tui                 interactive mode");
     puts("  --show-config         show effective configuration");
     puts("  --probe-audio FILE    inspect audio");
     puts("  -h, --help            show help");
@@ -52,12 +54,6 @@ int cli_parse(
 
     if (!options->config || !*options->config) {
         options->config = NULL;
-    }
-
-    if (argc == 1) {
-        options->command = CLI_HELP;
-
-        return 0;
     }
 
     bool positional_only = false;
@@ -100,9 +96,6 @@ int cli_parse(
 
         } else if (!strcmp(arg, "--probe-audio")) {
             command = CLI_PROBE_AUDIO;
-
-        } else if (!strcmp(arg, "--tui")) {
-            command = CLI_TUI;
 
         } else if (!strcmp(arg, "--verbose")) {
             options->verbose = true;
@@ -191,8 +184,7 @@ int cli_parse(
         return -1;
     }
 
-    if ((options->command == CLI_TRANSCRIBE ||
-            options->command == CLI_PROBE_AUDIO) &&
+    if (options->command == CLI_PROBE_AUDIO &&
             !options->input) {
 
         fprintf(stderr, "input file is required\n");

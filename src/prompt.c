@@ -1,4 +1,4 @@
-#include "tui.h"
+#include "prompt.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,10 +8,7 @@
 #include <stdint.h>
 #include <ctype.h>
 
-static int last_percent = -1;
-static bool progress_active = false;
-
-bool tui_available(void) {
+bool prompt_available(void) {
     return isatty(STDIN_FILENO) &&
             isatty(STDERR_FILENO);
 }
@@ -25,7 +22,7 @@ static bool color_enabled(void) {
             strcmp(term, "dumb") != 0;
 }
 
-void tui_warning(const char *message) {
+void prompt_warning(const char *message) {
     if (color_enabled()) {
         fprintf(stderr, "\033[33m%s\033[0m\n", message);
     } else {
@@ -34,20 +31,19 @@ void tui_warning(const char *message) {
 }
 
 static int read_line(
-        const char *prompt,
+        const char *label,
         char **line
 ) {
-    if (!tui_available()) {
+    if (!prompt_available()) {
         return -1;
     }
 
-    fprintf(stderr, "%s", prompt);
+    fprintf(stderr, "%s", label);
     fflush(stderr);
 
     *line = NULL;
 
     size_t capacity = 0;
-
     ssize_t length = getline(line, &capacity, stdin);
 
     if (length < 0) {
@@ -92,12 +88,11 @@ static void normalize_path(char *path) {
     size_t length = (size_t)(end - start);
 
     memmove(path, start, length);
-
     path[length] = '\0';
 }
 
-int tui_confirm(const char *question) {
-    if (!tui_available()) {
+int prompt_confirm(const char *question) {
+    if (!prompt_available()) {
         return -1;
     }
 
@@ -127,12 +122,12 @@ int tui_confirm(const char *question) {
             return 0;
         }
 
-        tui_warning("please enter yes or no");
+        prompt_warning("please enter yes or no");
     }
 }
 
-int tui_prompt_path(
-        const char *prompt,
+int prompt_path(
+        const char *label,
         bool optional,
         char **path
 ) {
@@ -141,7 +136,7 @@ int tui_prompt_path(
     for (;;) {
         char *line = NULL;
 
-        if (read_line(prompt, &line)) {
+        if (read_line(label, &line)) {
             return -1;
         }
 
@@ -154,7 +149,7 @@ int tui_prompt_path(
                 return 0;
             }
 
-            tui_warning("a file path is required");
+            prompt_warning("a file path is required");
             continue;
         }
 
@@ -177,12 +172,7 @@ int tui_prompt_path(
             }
 
             memcpy(expanded, home, prefix);
-
-            memcpy(
-                    expanded + prefix,
-                    line + 1,
-                    rest + 1
-            );
+            memcpy(expanded + prefix, line + 1, rest + 1);
 
             free(line);
 
@@ -193,68 +183,4 @@ int tui_prompt_path(
 
         return 0;
     }
-}
-
-void tui_progress(int percent) {
-    if (percent < 0) {
-        percent = 0;
-    }
-
-    if (percent > 100) {
-        percent = 100;
-    }
-
-    flockfile(stderr);
-
-    if (percent <= last_percent) {
-        funlockfile(stderr);
-        return;
-    }
-
-    if (isatty(STDERR_FILENO)) {
-        const int width = 30;
-
-        int filled = percent * width / 100;
-
-        fprintf(stderr, "\rtranscribing [");
-
-        for (int i = 0; i < width; ++i) {
-            fputc(i < filled ? '#' : '-', stderr);
-        }
-
-        fprintf(stderr, "] %3d%%", percent);
-
-        progress_active = true;
-
-    } else if (last_percent < 0 ||
-            percent == 100 ||
-            percent >= last_percent + 10) {
-
-        fprintf(stderr, "transcribing: %d%%\n", percent);
-
-    } else {
-        funlockfile(stderr);
-        return;
-    }
-
-    last_percent = percent;
-
-    fflush(stderr);
-
-    funlockfile(stderr);
-}
-
-void tui_progress_finish(void) {
-    flockfile(stderr);
-
-    if (progress_active) {
-        fputc('\n', stderr);
-        fflush(stderr);
-    }
-
-    progress_active = false;
-
-    last_percent = -1;
-
-    funlockfile(stderr);
 }

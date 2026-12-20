@@ -35,10 +35,13 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(whisper_cpp)
 
+find_package(Threads REQUIRED)
+
 add_executable(transcribe
         src/main.c
         src/cli.c
-        src/tui.c
+        src/prompt.c
+        src/renderer.c
         src/config.c
         src/paths.c
         src/audio.c
@@ -64,6 +67,7 @@ target_compile_definitions(transcribe PRIVATE
 target_link_libraries(transcribe PRIVATE
         whisper
         ggml
+        Threads::Threads
 )
 
 if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
