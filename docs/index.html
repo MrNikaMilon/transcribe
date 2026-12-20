@@ -1,98 +1,105 @@
 <!doctype html>
-<html lang="en" data-repository="">
+<html lang="en">
 <head>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090909">
     <meta name="description"
-          content="a native cli tool for local audio and video transcription.">
-    <meta name="theme-color" content="#10120f">
+          content="a native cli for local audio and video transcription.">
 
-    <title>transcribe — speech to text, without the cloud</title>
+    <title>transcribe — recordings into text</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
-<header class="site-header shell">
+<header class="header shell">
     <a class="brand" href="#">
-        <span class="brand-icon" aria-hidden="true">&gt;_</span>
+        <span class="brand-mark">&gt;_</span>
         transcribe
     </a>
 
-    <nav aria-label="main navigation">
+    <nav>
         <a href="#usage">usage</a>
-        <a href="#install">install</a>
-        <a data-repo-link hidden>github ↗</a>
+        <a href="#install">installation</a>
+        <a class="nav-github"
+           href="https://github.com/MrNikaMilon/transcribe">
+            github ↗
+        </a>
     </nav>
 </header>
 
 <main class="shell">
     <section class="hero">
-        <div class="hero-copy">
+        <p class="platform">native cli / macos arm64</p>
 
-            <p class="platform">
-                <span class="status-dot"></span>
-                macos · apple silicon
-            </p>
+        <h1>
+            recordings into text.<br>
+            <span>without the cloud.</span>
+        </h1>
 
-            <h1>
-                speech to text,<br>
-                <span>without the cloud.</span>
-            </h1>
+        <p class="intro">
+            a tool for transcribing audio and video on your own machine.
+            no accounts, no uploads.
+        </p>
 
-            <p class="description">
-                a native cli for turning audio and video into text.
-                no uploads, no accounts. just your terminal.
-            </p>
+        <div class="actions">
+            <a class="button primary" href="#install">
+                get started ↓
+            </a>
 
-            <div class="actions">
-                <a class="button primary" href="#install">
-                    get started ↓
-                </a>
+            <a class="button secondary"
+               href="https://github.com/MrNikaMilon/transcribe">
+                view source ↗
+            </a>
+        </div>
+    </section>
 
-                <a class="button secondary" data-repo-link hidden>
-                    view source ↗
-                </a>
+    <section id="usage" class="demo">
+        <div class="demo-header">
+            <div class="window-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
             </div>
+
+            <span>transcribe</span>
+
+            <button type="button" class="copy" data-copy="command">
+                copy command
+            </button>
         </div>
 
-        <div class="terminal" id="usage"
-             aria-label="example terminal output">
-
-            <div class="terminal-top">
-                <span class="window-dots" aria-hidden="true">
-                    <i></i><i></i><i></i>
-                </span>
-
-                <span class="terminal-title">transcribe</span>
-
-                <button class="copy" data-copy="example">
-                    copy
-                </button>
-            </div>
-
-            <div class="terminal-body">
+        <div class="demo-grid">
+            <div class="terminal">
                 <div class="command-line">
                     <span class="prompt">$</span>
-                    <code id="example">./build/transcribe interview.wav -o md</code>
+                    <code id="command">./build/transcribe interview.wav -l en -o md</code>
                 </div>
 
-                <dl class="task">
+                <dl>
                     <div>
                         <dt>input</dt>
                         <dd>interview.wav</dd>
                     </div>
+
                     <div>
                         <dt>duration</dt>
                         <dd>00:00:30</dd>
                     </div>
+
                     <div>
                         <dt>model</dt>
-                        <dd>whisper large v3</dd>
+                        <dd>ggml-large-v3.bin</dd>
                     </div>
+
                     <div>
                         <dt>device</dt>
-                        <dd>apple metal</dd>
+                        <dd>gpu (requested)</dd>
+                    </div>
+
+                    <div>
+                        <dt>threads</dt>
+                        <dd>4</dd>
                     </div>
                 </dl>
 
@@ -101,162 +108,135 @@
                     <strong>100%</strong>
                 </div>
 
-                <div class="progress"
-                     role="img"
-                     aria-label="example transcription complete">
-                    <span></span>
-                </div>
+                <div class="progress"></div>
 
-                <div class="terminal-result">
-                    <span class="success">✓</span>
-                    completed: 9 segments
-
-                    <div class="saved">
-                        saved: interview.md
-                    </div>
-                </div>
+                <p class="terminal-status">
+                    ✓ completed: 9 segments<br>
+                    <span>saved: interview.md</span>
+                </p>
             </div>
 
-            <div class="terminal-bottom">
-                <span>example session</span>
-                <span>txt / md / json / srt</span>
+            <div class="result">
+                <div class="result-header">
+                    <span>interview.md</span>
+                    <span>preview</span>
+                </div>
+
+                <p>
+                    <span class="timestamp">00:00:00,290</span><br>
+                    an index helps the database find rows without
+                    scanning the entire table.
+                </p>
+
+                <p>
+                    <span class="timestamp">00:00:04,120</span><br>
+                    the right approach depends on how the data is queried.
+                </p>
+
+                <p class="more">…</p>
             </div>
+        </div>
+
+        <div class="demo-footer">
+            <span>example session</span>
+            <span>txt / md / json / srt</span>
         </div>
     </section>
 
-    <section class="features" aria-label="features">
+    <section class="principles">
         <article>
             <h2>local by design</h2>
-            <p>
-                your recordings stay on your machine,
-                where they belong.
-            </p>
+            <p>your recordings stay on your machine.</p>
         </article>
 
         <article>
-            <h2>native performance</h2>
-            <p>
-                built in c17 with whisper.cpp
-                and metal acceleration.
-            </p>
+            <h2>built for apple silicon</h2>
+            <p>c17, whisper.cpp and metal acceleration.</p>
         </article>
 
         <article>
-            <h2>text that fits your workflow</h2>
-            <p>
-                export to plain text, markdown,
-                json, or subtitles.
-            </p>
+            <h2>your format, your workflow</h2>
+            <p>plain text, markdown, json and srt.</p>
         </article>
     </section>
 
     <section id="install" class="install">
-        <div>
-            <h2>start from your terminal.</h2>
+        <div class="install-intro">
+            <h2>start in your terminal.</h2>
 
             <p>
-                currently in early development.
-                build from source on macos, add your model
-                weights, and transcribe a recording.
+                transcribe is in early development.
+                build from source on macos and add your model weights.
             </p>
 
-            <a class="text-link" data-repo-link hidden>
-                read the setup guide ↗
+            <a class="text-link"
+               href="https://github.com/MrNikaMilon/transcribe#readme">
+                read the readme ↗
             </a>
         </div>
 
         <div class="steps">
-
-            <div class="snippet" id="clone-step" hidden>
+            <div class="snippet">
                 <div class="snippet-head">
-                    <span>clone the repository</span>
-
-                    <button class="copy" data-copy="clone-command">
-                        copy
-                    </button>
+                    <span>clone</span>
+                    <button class="copy" data-copy="clone">copy</button>
                 </div>
 
-                <pre><code id="clone-command"></code></pre>
+                <pre><code id="clone">git clone https://github.com/MrNikaMilon/transcribe.git
+cd transcribe</code></pre>
             </div>
 
             <div class="snippet">
                 <div class="snippet-head">
-                    <span>install dependencies</span>
-
-                    <button class="copy" data-copy="dependencies">
-                        copy
-                    </button>
+                    <span>dependencies</span>
+                    <button class="copy" data-copy="deps">copy</button>
                 </div>
 
-                <pre><code id="dependencies">brew install cmake ffmpeg whisper.cpp</code></pre>
+                <pre><code id="deps">brew install cmake ffmpeg whisper.cpp</code></pre>
             </div>
 
             <div class="snippet">
                 <div class="snippet-head">
                     <span>build</span>
-
-                    <button class="copy" data-copy="build-command">
-                        copy
-                    </button>
+                    <button class="copy" data-copy="build">copy</button>
                 </div>
 
-                <pre><code id="build-command">cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+                <pre><code id="build">cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$(brew --prefix);$(brew --prefix whisper.cpp);$(brew --prefix ggml)"
+
 cmake --build build -j4</code></pre>
             </div>
 
             <p class="model-links">
-                place
-                <a href="https://huggingface.co/ggerganov/whisper.cpp">whisper</a>
+                add
+                <a href="https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-large-v3.bin">
+                    whisper large v3
+                </a>
                 and
-                <a href="https://huggingface.co/ggml-org/whisper-vad">silero vad</a>
-                weights in <code>resources/models/</code>.
+                <a href="https://huggingface.co/ggml-org/whisper-vad/tree/main">
+                    silero vad
+                </a>
+                to <code>resources/models/</code>.
             </p>
         </div>
     </section>
 </main>
 
-<footer class="site-footer shell">
+<footer class="footer shell">
     <a class="brand" href="#">transcribe</a>
 
-    <p>local transcription. simple by choice.</p>
+    <div>
+        <a href="https://github.com/MrNikaMilon/transcribe/releases">
+            releases
+        </a>
 
-    <a data-repo-link hidden>github ↗</a>
+        <a href="https://github.com/MrNikaMilon/transcribe">
+            github ↗
+        </a>
+    </div>
 </footer>
 
 <script>
-    let repository =
-        document.documentElement.dataset.repository.trim();
-
-    // automatically detect the repository on github pages.
-    if (!repository && location.hostname.endsWith(".github.io")) {
-        const owner = location.hostname.split(".")[0];
-
-        const project = location.pathname
-            .split("/")
-            .filter(Boolean)[0];
-
-        repository = project
-            ? owner + "/" + project
-            : owner + "/" + owner + ".github.io";
-    }
-
-    if (/^[\w.-]+\/[\w.-]+$/.test(repository)) {
-        const url = "https://github.com/" + repository;
-
-        document.querySelectorAll("[data-repo-link]")
-            .forEach(link => {
-                link.href = url;
-                link.hidden = false;
-            });
-
-        document.querySelector("#clone-command").textContent =
-            "git clone " + url + ".git\ncd " +
-            repository.split("/")[1];
-
-        document.querySelector("#clone-step").hidden = false;
-    }
-
     async function copyText(value) {
         if (navigator.clipboard && window.isSecureContext) {
             try {
@@ -272,7 +252,6 @@ cmake --build build -j4</code></pre>
         field.style.opacity = "0";
 
         document.body.append(field);
-
         field.select();
 
         try {
@@ -285,7 +264,12 @@ cmake --build build -j4</code></pre>
     }
 
     document.querySelectorAll("[data-copy]").forEach(button => {
+        const label = button.textContent;
+        let timer;
+
         button.addEventListener("click", async () => {
+            clearTimeout(timer);
+
             try {
                 const value = document
                     .getElementById(button.dataset.copy)
@@ -298,9 +282,9 @@ cmake --build build -j4</code></pre>
                 button.textContent = "select to copy";
             }
 
-            setTimeout(() => {
-                button.textContent = "copy";
-            }, 1700);
+            timer = setTimeout(() => {
+                button.textContent = label;
+            }, 1600);
         });
     });
 </script>
